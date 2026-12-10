@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kasım Kampanya Simülasyonu</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+  /* Same düğün.com look as Peşine Geçiş Simülasyonu. Layout: inputs on the left, verdict first on the right. */
+  :root{--bg:#FFFAF0;--card:#FFFFFF;--ink:#191919;--muted:#6b6459;--faint:#8a8378;--border:#ece3d2;--border2:#dfd4bd;
+        --accent:#E21B71;--accent2:#960A4B;--focus:#FFAFC8;--field:#fffdf8;--tint:#fff6ea;--on-accent:#fff;
+        --good:#178F80;--warn:#CC8500;--bad:#C0392B;--good-bg:#e6f4f1;--bad-bg:#fbe4e4;--good2:#8fd0c6;
+        --disp:'Fraunces',Georgia,serif;--body:'Figtree',system-ui,'Segoe UI',sans-serif}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1b1518;--card:#262024;--ink:#f4eee8;--muted:#b9afa6;--faint:#a0968d;--border:#3a3136;--border2:#4a4046;
+        --accent:#F0569A;--accent2:#FF9CC2;--focus:#8a2c58;--field:#2f282c;--tint:#33292e;--on-accent:#1b1518;
+        --good:#3FBFAE;--warn:#E5A83A;--bad:#EF6B5C;--good-bg:#17332f;--bad-bg:#3d2020;--good2:#2a7a70}}
+  :root[data-theme="dark"]{color-scheme:dark;--bg:#1b1518;--card:#262024;--ink:#f4eee8;--muted:#b9afa6;--faint:#a0968d;--border:#3a3136;--border2:#4a4046;
+        --accent:#F0569A;--accent2:#FF9CC2;--focus:#8a2c58;--field:#2f282c;--tint:#33292e;--on-accent:#1b1518;
+        --good:#3FBFAE;--warn:#E5A83A;--bad:#EF6B5C;--good-bg:#17332f;--bad-bg:#3d2020;--good2:#2a7a70}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink)}
+  body{font:15px/1.5 var(--body)}
+  h1,h2{font-family:var(--disp);font-weight:600;text-wrap:balance}
+  .num,td,th{font-variant-numeric:tabular-nums}
+  header{background:linear-gradient(100deg,#960A4B,#E21B71);color:#fff;padding:20px 24px 0}
+  header h1{margin:0;font-size:26px}
+  header p{margin:4px 0 14px;font-size:13.5px;opacity:.9;max-width:760px}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap}
+  .tabs button{border:0;border-radius:10px 10px 0 0;padding:9px 16px;font:600 14px var(--body);cursor:pointer;background:rgba(255,255,255,.18);color:#fff}
+  .tabs button[aria-selected="true"]{background:var(--bg);color:var(--accent2)}
+  .wrap{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;max-width:1360px;margin:0 auto;padding:18px 20px 56px}
+  @media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr);padding:14px 16px 48px}}
+  .panel{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+  aside .sticky{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  @media(max-width:980px){aside .sticky{position:static;max-height:none}}
+  main{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .panel h2{margin:0 0 4px;font-size:17px;color:var(--accent2)}
+  .sub{font-size:12.5px;color:var(--muted);margin:0 0 10px;max-width:70ch}
+  fieldset{border:0;border-top:1px solid var(--border);padding:12px 0 4px;margin:10px 0 0}
+  legend{font-size:12px;font-weight:700;color:var(--muted);padding:0 8px 0 0}
+  .in{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .in label{flex:1;font-size:13.5px;line-height:1.25}
+  .in small{display:block;color:var(--faint);font-size:11px;margin-top:1px}
+  .in input,.in select{padding:5px 7px;border:1px solid var(--border2);border-radius:7px;font:inherit;font-size:13.5px;background:var(--field);color:var(--ink)}
+  .in input{width:86px;text-align:right}
+  .in .u{font-size:12px;color:var(--faint);width:24px}
+  .assume input{border-color:var(--warn);border-width:1.5px}
+  .full{display:block;margin:6px 0}.full label{display:block;font-size:13px;margin-bottom:3px}.full select{width:100%;padding:6px;border:1px solid var(--border2);border-radius:7px;font:inherit;font-size:13px;background:var(--field);color:var(--ink)}
+  input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .key{font-size:11.5px;color:var(--muted);display:flex;gap:6px;align-items:center;margin:8px 0 0}
+  .key i{width:12px;height:12px;border:1.5px solid var(--warn);border-radius:3px;flex:none}
+  .reset{margin-top:12px;width:100%;border:1px solid var(--border2);background:var(--field);color:var(--accent2);border-radius:8px;padding:8px;font:600 13px var(--body);cursor:pointer}
+  .verdict{border-left:5px solid var(--bad);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;align-items:start}
+  .verdict.win{border-left-color:var(--good)}
+  .verdict h2{font-size:21px;color:var(--ink);margin:0 0 4px}
+  .verdict p{margin:0;font-size:14px;color:var(--muted);max-width:70ch}
+  .pill{font-size:12.5px;font-weight:700;padding:4px 12px;border-radius:999px;white-space:nowrap;background:var(--bad-bg);color:var(--bad)}
+  .win .pill{background:var(--good-bg);color:var(--good)}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;grid-column:1/-1;margin-top:10px}
+  .tile{background:var(--tint);border-radius:9px;padding:9px 12px}
+  .tile .l{font-size:11.5px;color:var(--muted);line-height:1.25}
+  .tile .v{font-size:20px;font-weight:700;margin-top:2px}
+  .tile .s{font-size:11px;color:var(--faint);line-height:1.3;margin-top:2px}
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;white-space:normal;min-width:150px}
+  thead th{font-size:11.5px;color:var(--muted);font-weight:700;border-bottom:2px solid var(--border2);white-space:normal;vertical-align:bottom}
+  tr.base td{background:var(--tint)}
+  td small{display:block;color:var(--faint);font-size:11px;white-space:normal}
+  .pos{color:var(--good);font-weight:600}.neg{color:var(--bad);font-weight:600}
+  .lift{width:64px;padding:3px 5px;border:1.5px solid var(--warn);border-radius:6px;text-align:right;font:inherit;background:var(--field);color:var(--ink)}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+  @media(max-width:480px){.grid2{grid-template-columns:minmax(0,1fr)}}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:2px 0 6px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+  .legend i.ln{height:3px;border-radius:2px;width:16px}
+  svg{display:block;width:100%;height:auto;overflow:visible}
+  svg text{font-family:var(--body);fill:var(--muted);font-size:11px}
+  .chartbox{position:relative}
+  .tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:6px 9px;border-radius:7px;white-space:nowrap;display:none;z-index:5;line-height:1.35}
+  .sens td{text-align:center;min-width:62px}.sens th{text-align:center}.sens td:first-child,.sens th:first-child{min-width:82px;text-align:left;font-weight:600}
+  .sens td.p{background:var(--good-bg);color:var(--good);font-weight:600}.sens td.n{background:var(--bad-bg);color:var(--bad)}
+  .sens td.cur{outline:2px solid var(--ink);outline-offset:-2px}
+  .note{font-size:12.5px;color:var(--muted);margin:8px 0 0;max-width:80ch}
+  details{font-size:13.5px}summary{cursor:pointer;font-weight:600;color:var(--accent2)}details ul{padding-left:18px;margin:8px 0 0;max-width:85ch}details li{margin:5px 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kasım Kampanya Simülasyonu</h1>
+  <p>Aylık ödeme, +1 ay hediye ve 3 ay hediye kategori bize neye mal olur? Tahsilat verisi gerçek yeni satışlardan: <span id="asof"></span>.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-venue" data-seg="venue">Venue · Welcome</button>
+    <button role="tab" id="tab-plus" data-seg="plus">Non-venue · Plus</button>
+  </div>
+</header>
+<div class="wrap">
+  <aside><div class="sticky panel">
+    <h2>Varsayımlar</h2>
+    <p class="sub">Her değişiklik sonucu anında günceller.</p>
+    <div id="inputs"></div>
+    <div class="key"><i></i>Turuncu kutu: veriyle ölçülemiyor, varsayım.</div>
+    <button class="reset" id="reset" type="button">Varsayılanlara dön</button>
+  </div></aside>
+  <main>
+    <section class="panel verdict" id="verdict"></section>
+    <section class="panel"><h2>Seçenekler yan yana</h2>
+      <p class="sub" id="optSub"></p>
+      <div class="tw"><table id="opts"></table></div>
+      <p class="note" id="optNote"></p>
+    </section>
+    <section class="panel"><h2>Aylık fark ve ek satış birlikte</h2>
+      <p class="sub">Bugünkü duruma göre NPV farkı (M ₺). Çerçeveli hücre şu anki varsayımınız.</p>
+      <div class="tw"><table class="sens" id="sens"></table></div></section>
+    <div class="grid2">
+      <section class="panel"><h2>Ay ay giren nakit</h2><p class="sub" id="cashSub"></p>
+        <div class="legend" id="lgCash"></div><div class="chartbox" id="chCash"></div></section>
+      <section class="panel"><h2>Taksit taksit ne oluyor?</h2><p class="sub" id="curveSub"></p>
+        <div class="legend" id="lgCurve"></div><div class="chartbox" id="chCurve"></div></section>
+    </div>
+    <section class="panel"><h2>Veri: aylık yeni satışlar ne kadar tahsil edildi?</h2>
+      <p class="sub">Sadece gerçek yeni satış: müşterinin imzadan önceki 365 günde başka sözleşmesi yok. Venue ve non-venue ayrı.</p>
+      <div class="tw"><table id="data"></table></div><p class="note" id="dataNote"></p></section>
+    <section class="panel"><details><summary>Hesap nasıl yapılıyor, nerede sınırı var?</summary><ul id="method"></ul></details></section>
+  </main>
+</div>
+<script id="payload" type="application/json">{"asOf": "05.11.2026", "groups": {"prostart": {"n_agr": 76, "n_cust": 76, "first": "04.2026", "last": "09.2026", "never": 4, "due": 4751718.0, "paid": 3504420.0, "canc": 424210.0, "open": 823088.0, "aging": {"0-30": 432128.0, "31-60": 253460.0, "61-90": 88000.0, "91-180": 49500.0, "180+": 0.0}, "rec_share": 0.6637710302797867, "rec_table": {"0-30": 0.7749688326906747, "31-60": 0.6012190039591582, "61-90": 0.46538877259639294, "91-180": 0.366001157697017, "180+": 0.09422157244391992}, "delay": 3.6840338772179133, "curve": [{"k": 1, "n": 13, "paid": 1.0, "canc": 0.0, "open": 0.0, "delay": 0.046575923233324476}, {"k": 2, "n": 72, "paid": 0.8100977626720753, "canc": 0.03685895799248482, "open": 0.15304327933543987, "delay": 4.461249411685605}, {"k": 3, "n": 66, "paid": 0.6531241799032224, "canc": 0.11311775856779907, "open": 0.2337580615289786, "delay": 2.8569517282152908}, {"k": 4, "n": 33, "paid": 0.7021558714108557, "canc": 0.10943841048772843, "open": 0.1884057181014159, "delay": 5.083173378308352}, {"k": 5, "n": 24, "paid": 0.6540880852213231, "canc": 0.14536873614764986, "open": 0.20054317863102705, "delay": 4.708187549674868}, {"k": 6, "n": 8, "paid": 0.7499705153909659, "canc": 0.25002948460903407, "open": 0.0, "delay": 4.120144676835981}, {"k": 7, "n": 3, "paid": 0.6086956521739131, "canc": 0.0, "open": 0.391304347826087, "delay": 1.0}, {"k": 8, "n": 0, "paid": null, "canc": null, "open": null, "delay": null}, {"k": 9, "n": 0, "paid": null, "canc": null, "open": null, "delay": null}, {"k": 10, "n": 0, "paid": null, "canc": null, "open": null, "delay": null}, {"k": 11, "n": 0, "paid": null, "canc": null, "open": null, "delay": null}, {"k": 12, "n": 0, "paid": null, "canc": null, "open": null, "delay": null}], "fut": 8734144.0}, "venue": {"n_agr": 239, "n_cust": 231, "first": "01.2025", "last": "10.2026", "never": 32, "due": 33778361.0, "paid": 25757750.0, "canc": 4991056.0, "open": 3029555.0, "aging": {"0-30": 824915.0, "31-60": 409207.0, "61-90": 275190.0, "91-180": 470036.0, "180+": 1050207.0}, "rec_share": 0.4239443254847103, "rec_table": {"0-30": 0.7749688326906747, "31-60": 0.6012190039591582, "61-90": 0.46538877259639294, "91-180": 0.366001157697017, "180+": 0.09422157244391992}, "delay": 11.709441740835283, "curve": [{"k": 1, "n": 96, "paid": 0.9945088922619344, "canc": 0.005491107738065627, "open": 0.0, "delay": -0.04857651549472421}, {"k": 2, "n": 208, "paid": 0.8616967090919013, "canc": 0.030558772650926047, "open": 0.10774451825717263, "delay": 7.798225204508614}, {"k": 3, "n": 195, "paid": 0.8043853511822803, "canc": 0.07516442062364485, "open": 0.1204502281940749, "delay": 6.194119771878156}, {"k": 4, "n": 152, "paid": 0.8386582193855069, "canc": 0.07286263577174933, "open": 0.08847914484274384, "delay": 11.518442077950159}, {"k": 5, "n": 138, "paid": 0.8033812751252021, "canc": 0.10692143052146812, "open": 0.08969729435332975, "delay": 15.190380119164342}, {"k": 6, "n": 117, "paid": 0.800928377653958, "canc": 0.11769521922058512, "open": 0.08137640312545688, "delay": 13.170791218219081}, {"k": 7, "n": 111, "paid": 0.6926824635171902, "canc": 0.17235518179569626, "open": 0.13496235468711354, "delay": 20.109820935804954}, {"k": 8, "n": 107, "paid": 0.7144415234590372, "canc": 0.22643135665840747, "open": 0.059127119882555354, "delay": 23.927009840070525}, {"k": 9, "n": 106, "paid": 0.6326763200428736, "canc": 0.25113669528885885, "open": 0.1161869846682676, "delay": 19.613379211647445}, {"k": 10, "n": 104, "paid": 0.6156339082828554, "canc": 0.27840562102532784, "open": 0.10596047069181684, "delay": 16.042540378692866}, {"k": 11, "n": 100, "paid": 0.6024846302620542, "canc": 0.3402329613787005, "open": 0.057282408359245224, "delay": 12.279658419324932}, {"k": 12, "n": 93, "paid": 0.5677173083878105, "canc": 0.3613565242409415, "open": 0.07092616737124802, "delay": 10.320406852248395}], "fut": 18974845.0}, "plus": {"n_agr": 159, "n_cust": 146, "first": "01.2025", "last": "09.2026", "never": 7, "due": 5211432.0, "paid": 3345079.0, "canc": 1332048.0, "open": 534305.0, "aging": {"0-30": 161973.0, "31-60": 101983.0, "61-90": 47992.0, "91-180": 23996.0, "180+": 198361.0}, "rec_share": 0.44211028866792496, "rec_table": {"0-30": 0.7047211566996944, "31-60": 0.5357325715792035, "61-90": 0.4677163400957661, "91-180": 0.3969619882406544, "180+": 0.178806219778764}, "delay": 14.20305858247294, "curve": [{"k": 1, "n": 6, "paid": 1.0, "canc": 0.0, "open": 0.0, "delay": -0.17240487412346248}, {"k": 2, "n": 151, "paid": 0.8199693123736168, "canc": 0.09198045837242674, "open": 0.08805022925395647, "delay": 7.137932601349956}, {"k": 3, "n": 143, "paid": 0.7017209665633583, "canc": 0.11991584145941996, "open": 0.17836319197722175, "delay": 16.791627766686297}, {"k": 4, "n": 117, "paid": 0.6271295266491556, "canc": 0.17791713007879978, "open": 0.1949533432720446, "delay": 22.60217896600994}, {"k": 5, "n": 94, "paid": 0.5782552712993119, "canc": 0.22368525822909202, "open": 0.19805947047159606, "delay": 14.968876574307306}, {"k": 6, "n": 61, "paid": 0.6163264611825543, "canc": 0.2979587670953256, "open": 0.08571477172212016, "delay": 24.125886632480142}, {"k": 7, "n": 58, "paid": 0.5847760445055848, "canc": 0.34601996291201265, "open": 0.06920399258240253, "delay": 15.224859074701504}, {"k": 8, "n": 58, "paid": 0.5847760445055848, "canc": 0.39792295734881455, "open": 0.017300998145600634, "delay": 17.80466742615909}, {"k": 9, "n": 58, "paid": 0.5501740482143835, "canc": 0.4325249536400158, "open": 0.017300998145600634, "delay": 13.257772489240914}, {"k": 10, "n": 57, "paid": 0.5605712351222294, "canc": 0.4275532748913121, "open": 0.011875489986458557, "delay": 13.271162108185136}, {"k": 11, "n": 57, "paid": 0.5395519920648041, "canc": 0.4250289304017193, "open": 0.03541907753347661, "delay": 11.61924276412978}, {"k": 12, "n": 57, "paid": 0.5395519920648041, "canc": 0.4250289304017193, "open": 0.03541907753347661, "delay": 7.1772500957487555}], "fut": 4005196.0}}, "welcome": {"label": "Welcome yıllık", "n": 84, "mean": 194703.80952380953, "median": 162600.0, "months": [{"adate": "2026-09", "n": 28, "mean": 166682.14285714287}, {"adate": "2026-10", "n": 52, "mean": 211143.38461538462}, {"adate": "2026-11", "n": 4, "mean": 177141.0}], "mix": {"Havale": 730400.0, "Kredi Kartı": 13090780.0, "Nakit": 600.0, "Çek": 2533340.0}, "due": 12680080.0, "unpaid": 784200.0}, "plus_new": {"label": "Plus yıllık yeni satış", "n": 16, "mean": 132203.75, "median": 135432.0, "months": [{"adate": "2026-09", "n": 7, "mean": 134656.0}, {"adate": "2026-10", "n": 7, "mean": 128829.14285714286}, {"adate": "2026-11", "n": 2, "mean": 135432.0}], "mix": {"Havale": 82080.0, "Kredi Kartı": 2033180.0}, "due": 2115260.0, "unpaid": 0.0}, "ek": {"n": 392, "paid": 39, "gift": 8}, "upgrade": {"n": 135, "up": 5}, "funnel": {"Aylık": 241, "Yıllık": 682, "Ödemesiz": 108, "renewal_monthly": 1365}, "share": {"venue": {"m": 76, "y": 89}, "plus": {"m": 88, "y": 57}}, "card": [{"region": "İstanbul", "cat": "Kır Düğünü grubu", "sale": 19900}, {"region": "İstanbul", "cat": "Balo ve Davet Salonları grubu", "sale": 18500}, {"region": "İstanbul", "cat": "Düğün Salonları", "sale": 16300}, {"region": "İstanbul", "cat": "Kına grubu", "sale": 13500}, {"region": "Ankara", "cat": "Kır Düğünü grubu", "sale": 17900}, {"region": "Ankara", "cat": "Balo ve Davet Salonları grubu", "sale": 15900}, {"region": "Ankara", "cat": "Düğün Salonları", "sale": 13900}, {"region": "Ankara", "cat": "Kına grubu", "sale": 12500}, {"region": "İzmir", "cat": "Kır Düğünü grubu", "sale": 17900}, {"region": "İzmir", "cat": "Balo ve Davet Salonları grubu", "sale": 15900}, {"region": "İzmir", "cat": "Düğün Salonları", "sale": 13900}, {"region": "İzmir", "cat": "Kına grubu", "sale": 12500}, {"region": "Bursa", "cat": "Kır Düğünü grubu", "sale": 14900}, {"region": "Bursa", "cat": "Balo ve Davet Salonları grubu", "sale": 12900}, {"region": "Bursa", "cat": "Düğün Salonları", "sale": 11900}, {"region": "Bursa", "cat": "Kına grubu", "sale": 10900}, {"region": "Adana / Mersin / Antalya", "cat": "Kır Düğünü grubu", "sale": 12900}, {"region": "Adana / Mersin / Antalya", "cat": "Balo ve Davet Salonları grubu", "sale": 11900}, {"region": "Adana / Mersin / Antalya", "cat": "Düğün Salonları", "sale": 10900}, {"region": "Adana / Mersin / Antalya", "cat": "Kına grubu", "sale": 9900}, {"region": "Uydu İller", "cat": "Kır Düğünü grubu", "sale": 11900}, {"region": "Uydu İller", "cat": "Balo ve Davet Salonları grubu", "sale": 10900}, {"region": "Uydu İller", "cat": "Düğün Salonları", "sale": 10900}, {"region": "Uydu İller", "cat": "Kına grubu", "sale": 9900}], "lastFullMonth": "2026-10", "lastFullMonthTr": "Ekim 2026"}</script>
+<script>
+const D = JSON.parse(document.getElementById('payload').textContent);
+const G = D.groups;
+const SHARE = s => Math.round(100 * D.share[s].m / (D.share[s].m + D.share[s].y));
+const welN = D.welcome.months.filter(m => m.adate === D.lastFullMonth)[0];
+const plusN = D.plus_new.months.filter(m => m.adate === D.lastFullMonth)[0];
+const DEF = {
+  venue: {src:'prostart', preset:'avg', N: welN ? welN.n : 50, P: Math.round(D.welcome.mean / 1000) * 1000, s: SHARE('venue'), prem:0, X:0, rec: Math.round(G.prostart.rec_share * 100),
+          r:31.51, b:90, c:10, cut:0, loss:0, rho:65, inc:40, horizon:1, gp:10800, conv: Math.round(1000 * D.upgrade.up / D.upgrade.n) / 10, cann: Math.round(1000 * D.ek.paid / D.ek.n) / 10, L1:0, L2:0, L3:0},
+  plus:  {src:'plus', preset:'plus', N: plusN ? plusN.n : 7, P: 118800, s: SHARE('plus'), prem:0, X:0, rec: Math.round(G.plus.rec_share * 100),
+          r:31.51, b:90, c:10, cut:0, loss:0, rho:65, inc:0, horizon:1, gp:7920, conv:0, cann:0, L1:0, L2:0, L3:0}
+};
+const state = {venue:{...DEF.venue}, plus:{...DEF.plus}};
+let seg = location.hash === '#plus' ? 'plus' : 'venue';
+
+const nf = (x, d=0) => x.toLocaleString('tr-TR', {minimumFractionDigits:d, maximumFractionDigits:d});
+const tl = x => nf(Math.round(x)) + ' ₺';
+const M = (x, d=1) => nf(x / 1e6, d) + ' M ₺';
+const pct = (x, d=0) => '%' + nf(x * 100, d);
+const sM = x => (x >= 0 ? '+' : '−') + nf(Math.abs(x) / 1e6, 1) + ' M ₺';
+const sPct = (x, d=0) => (x >= 0 ? '+%' : '−%') + nf(Math.abs(x) * 100, d);
+
+// 12 installments for the chosen source. Pro Start keeps its own figure wherever at least 20 contracts reached that month
+// and follows the wider venue curve elsewhere, scaled by how Pro Start compares on the months they share.
+function curve(src) {
+  const fill = c => { const ok = r => r.paid != null && r.n >= 10, o = []; for (let i = 0; i < 12; i++) { const r = c[i]; o.push(ok(r) ? {...r} : {...(i ? o[i-1] : c.find(ok)), k:i+1, n:r.n, borrowed:true}); } return o; };
+  if (src !== 'prostart') return fill(G[src].curve);
+  const v = fill(G.venue.curve), own = G.prostart.curve;
+  const use = own.map((r, i) => r.n >= 20 ? i : -1).filter(i => i >= 0);
+  const mean = arr => use.reduce((a, i) => a + arr[i].paid, 0) / (use.length || 1);
+  const sc = use.length ? mean(own) / mean(v) : 1;
+  curve.scale = sc; curve.own = use.map(i => i + 1);
+  return v.map((r, i) => use.includes(i) ? {...own[i]} : {...r, paid:r.paid * sc, canc:Math.max(0, 1 - r.paid * sc - r.open), borrowed:true});
+}
+
+// Per-sale values at contract price 1 ₺, split so the monthly premium can be solved for.
+function perSale(st) {
+  const r = st.r / 100, rec = st.rec / 100, X = st.X, cv = curve(st.src), mix = st.b + st.c || 1;
+  const disc = t => Math.pow(1 + r, -t);
+  const cekDays = [60, 90, 120, 150], cekF = cekDays.reduce((a, d) => a + disc(d / 365), 0) / 4;
+  const b = st.b / mix, c = st.c / mix, keep = 1 - st.loss / 100, cut = 1 - st.cut / 100;
+  const uNom = (b * cut + c) * keep, uNpv = (b * cut + c * cekF) * keep;
+  const uCash = Array(13).fill(0);
+  uCash[0] = b * cut * keep; [2, 3, 4, 5].forEach(m => uCash[m] += c * keep / 4);
+  let mNom = 0, mNpv = 0, debt = 0, canc = 0; const mCash = Array(13).fill(0), rows = [];
+  cv.forEach((q, i) => {
+    const k = i + 1, inst = 1 / 12;
+    if (k <= X) { mNom += inst; mNpv += inst; mCash[0] += inst; rows.push({k, paid:1, rec:0, open:0, canc:0, n:q.n, delay:0, borrowed:false, pre:true}); return; }
+    const got = q.paid + rec * q.open;
+    mNom += inst * got; mNpv += inst * got * disc((k - 1) / 12 + (q.delay || 0) / 365);
+    mCash[k - 1] += inst * got; debt += inst * (1 - rec) * q.open; canc += inst * q.canc;
+    rows.push({k, paid:q.paid, rec:rec * q.open, open:(1 - rec) * q.open, canc:q.canc, n:q.n, delay:q.delay, borrowed:q.borrowed});
+  });
+  const last = rows[11], survive = last.pre ? 1 : last.paid + last.rec;
+  const ren = st.horizon ? (1 + st.inc / 100) * (st.rho / 100) * disc(1) : 0;
+  return {keep, uNom, uNpv, uCash, mNom, mNpv, mCash, debt, canc, survive, ren, rows, disc, never: G[st.src].never / G[st.src].n_agr};
+}
+
+function options(st) {
+  const p = perSale(st), P = st.P, N = st.N, s = st.s / 100, m = st.prem / 100;
+  const upVal = P * (p.uNpv + p.ren);
+  const moVal = P * (p.mNpv * (1 + m) + p.ren * p.survive);
+  const gift = st.gp * ((st.conv / 100) * 9 * p.disc(6.5 / 12) - (st.cann / 100) * 12 * p.uNpv);
+  const mk = (name, sub, lift, perVal, nom, cash0, debt, canc, liftKey) => {
+    const cnt = N * (1 + lift / 100);
+    return {name, sub, lift, liftKey, cnt, ciro: cnt * P * (name.startsWith('Aylık') ? (1 - s) + s * (1 + m) : 1), contract: cnt * P * (name.startsWith('Aylık') ? (1 - s) + s * (1 + m) : 1), nom: cnt * nom, val: cnt * perVal, cash0: cnt * cash0, debt: cnt * debt, canc: cnt * canc, perVal};
+  };
+  const base = mk('Bugünkü', 'Yalnız peşin, kampanya yok', 0, upVal, P * p.uNom, P * p.uCash[0], 0, 0);
+  const plus1 = mk('+1 ay hediye', '12 öde, 13 ay kullan', st.L1, P * (p.uNpv + p.ren * 11 / 12), P * p.uNom, P * p.uCash[0], 0, 0, 'L1');
+  const giftO = mk('3 ay hediye kategori', st.conv || st.cann ? 'Ek gelir / kayıp dahil' : 'Nakit maliyeti yok', st.L2, upVal + gift, P * p.uNom, P * p.uCash[0], 0, 0, 'L2');
+  const moPer = (1 - s) * upVal + s * moVal;
+  const mo = mk('Aylık ödeme', pct(s) + ' aylık seçer' + (st.prem ? ', aylık fark ' + sPct(m) : '') + (st.X ? ', ' + st.X + ' ay peşinat' : ''), st.L3, moPer,
+    P * ((1 - s) * p.uNom + s * p.mNom * (1 + m)), P * ((1 - s) * p.uCash[0] + s * p.mCash[0] * (1 + m)), P * s * p.debt * (1 + m), P * s * p.canc * (1 + m), 'L3');
+  const all = [base, plus1, giftO, mo];
+  all.forEach(o => { o.diff = o.val - base.val; o.be = o.perVal > 0 ? base.perVal / o.perVal - 1 : Infinity; });
+  // monthly premium that makes the monthly option equal today at the chosen extra sales
+  const need = (base.perVal / (1 + st.L3 / 100) - (1 - s) * upVal - s * P * p.ren * p.survive) / (s * P * p.mNpv) - 1;
+  // value of the monthly option for any premium and extra sales, for the grid
+  const grid = (pm, lift) => N * (1 + lift / 100) * ((1 - s) * upVal + s * P * (p.mNpv * (1 + pm / 100) + p.ren * p.survive)) - base.val;
+  return {p, all, base, mo, need, grid, upVal, moVal};
+}
+
+// inputs ------------------------------------------------------------------------------------------------------------
+function buildInputs() {
+  const st = state[seg], box = document.getElementById('inputs');
+  const presets = seg === 'venue'
+    ? [['avg', 'Gerçekleşen Welcome ortalaması', Math.round(D.welcome.mean / 1000) * 1000]].concat(D.card.map((c, i) => ['c' + i, c.region + ' · ' + c.cat, c.sale * 12]))
+    : [['plus', 'Plus yeni satış (9.900 ₺/ay)', 118800]];
+  const srcs = seg === 'venue'
+    ? [['prostart', `Pro Start (${G.prostart.n_agr} sözleşme, kalan aylar tahmin)`], ['venue', `Tüm venue yeni satış (${G.venue.n_agr} sözleşme)`]]
+    : [['plus', `Plus yeni satış (${G.plus.n_agr} sözleşme)`]];
+  const num = (id, label, unit, sub, assume, step) => `<div class="in${assume ? ' assume' : ''}"><label for="${id}">${label}${sub ? `<small>${sub}</small>` : ''}</label><input id="${id}" type="number" step="${step || 1}" value="${st[id]}"><span class="u">${unit}</span></div>`;
+  const opts = (l, cur) => l.map(o => `<option value="${o[0]}"${o[0] === cur ? ' selected' : ''}>${o[1]}</option>`).join('');
+  box.innerHTML = `
+  <fieldset><legend>Satış</legend>
+    ${num('N', 'Kasım satışı, kampanyasız', 'adet', 'Tahmin değil: ' + D.lastFullMonthTr + ' gerçek ' + (seg === 'venue' ? 'Welcome' : 'Plus yeni') + ' satışı. Kendi tahmininizi yazabilirsiniz')}
+    <div class="full"><label for="preset">Fiyat (KDV hariç)</label><select id="preset">${opts(presets, st.preset)}</select></div>
+    ${num('P', 'Yıllık sözleşme bedeli', '₺', '', false, 1000)}
+  </fieldset>
+  <fieldset><legend>Aylık ödeme</legend>
+    ${num('s', 'Aylık seçenlerin payı', '%', seg === 'venue' ? `Pro Start: ${D.share.venue.m} aylık, ${D.share.venue.y} yıllık` : `Plus Oca–Ağu 2026: ${D.share.plus.m} aylık, ${D.share.plus.y} yıllık`)}
+    ${num('prem', 'Aylık fiyat farkı', '%', 'Peşin fiyata ek')}
+    ${num('X', 'Peşinat', 'ay', 'İmzada alınan ay sayısı', true)}
+    <div class="full"><label for="src">Tahsilat verisi</label><select id="src">${opts(srcs, st.src)}</select></div>
+    ${num('rec', 'Açık borçtan sonradan tahsil', '%', 'Vadesi geçmiş borcun geç de olsa ödenecek payı; kalanı borç kalır. Geçmiş geç ödemelerden, üst sınır', false)}
+  </fieldset>
+  <fieldset><legend>Peşin ödeme karışımı</legend>
+    ${num('b', 'KK 12 taksit', '%', 'İmzada tek seferde gelir')}
+    ${num('c', 'Çek 60-90-120-150 gün', '%')}
+    ${num('cut', 'KK 12 banka kesintisi', '%')}
+    ${num('loss', 'Peşinde tahsil edilemeyen', '%', '', false, .1)}
+  </fieldset>
+  <fieldset><legend>Değer</legend>
+    ${num('r', 'İskonto oranı (yıllık)', '%', 'Sonra gelen parayı bugünkü değere çevirir. TÜFE Ağu 2026 = 31,51; politika faizi = 37', false, .01)}
+    <div class="in"><label for="horizon">Yenilemeyi de say<small>Yoksa +1 ay bedava görünür</small></label><select id="horizon"><option value="1"${st.horizon ? ' selected' : ''}>Evet</option><option value="0"${st.horizon ? '' : ' selected'}>Hayır</option></select></div>
+    <div class="assume">${num('rho', 'Yenileme oranı', '%', 'Aylıkta sadece 12. taksiti ödeyenler')}${num('inc', 'Yenileme fiyat artışı', '%', seg === 'plus' ? '9.900 aylık yenileme ile aynı' : 'Winner’a geçiş, kural +%40')}</div>
+  </fieldset>
+  <fieldset><legend>Hediye kategori</legend>
+    <div class="assume">${num('gp', 'Kategorinin aylık bedeli', '₺', 'Ek kategori fiyatı, %20 indirimli', false, 100)}${num('conv', '3 aydan sonra ücretli devam', '%', seg === 'venue' ? `Tahmin: upgrade kampanyasında ${D.upgrade.up} / ${D.upgrade.n} firma 3 ay sonra üst paket aldı` : 'Veri yok', false, .1)}${num('cann', 'Zaten ek kategori alacak olan', '%', seg === 'venue' ? `Tahmin: ${D.ek.n} Pro / Power / Welcome sözleşmesinin ${D.ek.paid} tanesinde ücretli söz, kına, NSY veya after ek kategori. En kötü durum: 12 ayı da kaybeder` : 'Veri yok', false, .1)}</div>
+  </fieldset>`;
+  box.querySelectorAll('input,select').forEach(el => el.addEventListener('input', () => {
+    if (el.id === 'preset') { st.preset = el.value; st.P = presets.find(p => p[0] === el.value)[2]; document.getElementById('P').value = st.P; }
+    else if (el.id === 'src') { st.src = el.value; st.rec = Math.round(G[st.src].rec_share * 100); document.getElementById('rec').value = st.rec; }
+    else st[el.id] = Number(el.value) || 0;
+    render();
+  }));
+}
+
+// charts ------------------------------------------------------------------------------------------------------------
+function showTip(box, html, x, y) { const t = box.querySelector('.tip'); t.innerHTML = html; t.style.display = 'block'; const w = t.offsetWidth, bw = box.offsetWidth; t.style.left = Math.min(Math.max(0, x - w / 2), bw - w) + 'px'; t.style.top = Math.max(0, y - t.offsetHeight - 8) + 'px'; }
+const hideTip = box => box.querySelector('.tip').style.display = 'none';
+
+function drawCash(R) {
+  const st = state[seg], box = document.getElementById('chCash'), W = 460, H = 240, L = 34, B = 26, T = 18;
+  const s_ = st.s / 100, m = st.prem / 100, cnt = st.N * (1 + st.L3 / 100);
+  const a = R.p.uCash.map(v => v * st.P * st.N);
+  const b = R.p.uCash.map((u, i) => ((1 - s_) * u + s_ * R.p.mCash[i] * (1 + m)) * st.P * cnt);
+  const sum = v => v.reduce((x, y) => x + y, 0), run = (v, i) => sum(v.slice(0, i + 1));
+  const max = Math.max(...a, ...b) * 1.02, bw = (W - L - 6) / 13, y = v => H - B - v / max * (H - B - T);
+  let g = ''; for (let i = 0; i <= 4; i++) { const v = max / 4 * i; g += `<line x1="${L}" x2="${W - 6}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${nf(v / 1e6, 1)}</text>`; }
+  const bar = (x, v, c) => v > 0 ? `<rect x="${x}" y="${Math.min(y(v), H - B - 2)}" width="${bw / 2 - 2}" height="${Math.max(2, H - B - y(v))}" rx="2" fill="${c}"/>` : '';
+  a.forEach((v, i) => { const x = L + i * bw + 1;
+    g += bar(x, v, 'var(--ink)') + bar(x + bw / 2, b[i], 'var(--accent)');
+    g += `<text x="${x + bw / 2 - 1}" y="${H - 8}" text-anchor="middle">${i === 0 ? 'İmza' : i}</text><rect class="hit" data-i="${i}" x="${L + i * bw}" y="${T}" width="${bw}" height="${H - B - T}" fill="transparent"/>`; });
+  g += `<text x="${L + bw}" y="${Math.max(12, y(a[0]) + 10)}" style="fill:var(--ink);font-weight:600">Bugünkü ${nf(a[0] / 1e6, 1)} M</text><text x="${L + bw}" y="${Math.max(26, y(a[0]) + 24)}" style="fill:var(--ink);font-weight:600">Aylık seçenekli ${nf(b[0] / 1e6, 1)} M (imzada)</text>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Her ay giren nakit. Toplam: bugünkü ${M(sum(a))}, aylık seçenekli ${M(sum(b))}">${g}</svg><div class="tip"></div>`;
+  document.getElementById('cashSub').textContent = 'Kasım satışlarından her ay giren nakit, M ₺ (yenileme hariç). Peşinde KK imzada gelir, çek 2–5. aylarda.';
+  document.getElementById('lgCash').innerHTML = `<span><i style="background:var(--ink)"></i>Bugünkü (yalnız peşin), toplam ${M(sum(a))}</span><span><i style="background:var(--accent)"></i>Aylık seçenekli, toplam ${M(sum(b))}</span>`;
+  const svg = box.querySelector('svg');
+  svg.querySelectorAll('.hit').forEach(el => { const i = +el.dataset.i; el.onmouseenter = () => { const rect = svg.getBoundingClientRect();
+    showTip(box, `<b>${i === 0 ? 'İmza' : i + '. ay'}</b><br>Bugünkü: ${M(a[i], 2)} (toplam ${M(run(a, i))})<br>Aylık seçenekli: ${M(b[i], 2)} (toplam ${M(run(b, i))})`, (L + (i + .5) * bw) / W * rect.width, 60); };
+    el.onmouseleave = () => hideTip(box); });
+}
+
+function drawCurve(R) {
+  const box = document.getElementById('chCurve'), W = 460, H = 240, L = 34, B = 26, T = 10, rows = R.p.rows;
+  const bw = (W - L - 6) / 12, y = v => H - B - v * (H - B - T), segs = [['paid', 'var(--good)', 'Ödendi'], ['rec', 'var(--good2)', 'Açık, sonradan gelmesi beklenen'], ['open', 'var(--warn)', 'Açık borç kalır'], ['canc', 'var(--bad)', 'İptal']];
+  let g = ''; [0, .25, .5, .75, 1].forEach(v => g += `<line x1="${L}" x2="${W - 6}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">%${v * 100}</text>`);
+  rows.forEach((r, i) => { let c = 0; const x0 = L + i * bw + 2, w = bw - 4; segs.forEach(s => { const v = r[s[0]]; if (v <= 0) return; const y1 = y(c + v), h = y(c) - y1; g += `<rect x="${x0}" y="${y1 + 1}" width="${w}" height="${Math.max(0, h - 2)}" fill="${s[1]}"${r.borrowed ? ' opacity=".55"' : ''}/>`; c += v; });
+    g += `<text x="${x0 + w / 2}" y="${H - 8}" text-anchor="middle">${r.k}</text><rect class="hit" data-i="${i}" x="${L + i * bw}" y="${T}" width="${bw}" height="${H - B - T}" fill="transparent"/>`; });
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Taksit numarasına göre ödenen, açık ve iptal payı">${g}</svg><div class="tip"></div>`;
+  document.getElementById('lgCurve').innerHTML = segs.map(s => `<span><i style="background:${s[1]}"></i>${s[2]}</span>`).join('');
+  const svg = box.querySelector('svg');
+  svg.querySelectorAll('.hit').forEach(el => { el.onmouseenter = () => { const r = rows[+el.dataset.i], rect = svg.getBoundingClientRect();
+    showTip(box, `<b>${r.k}. ay</b>${r.pre ? ' (peşinat)' : r.borrowed ? ' (tahmin)' : ` (${r.n} sözleşme)`}<br>Ödendi: ${pct(r.paid)}<br>Sonradan gelmesi beklenen: ${pct(r.rec)}<br>Açık kalır: ${pct(r.open)}<br>İptal: ${pct(r.canc)}`, (L + (+el.dataset.i + .5) * bw) / W * rect.width, 40); };
+    el.onmouseleave = () => hideTip(box); });
+}
+
+// render ------------------------------------------------------------------------------------------------------------
+function render() {
+  const st = state[seg], R = options(st), [base, p1, gf, mo] = R.all, p = R.p;
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.seg === seg));
+  document.getElementById('asof').textContent = D.asOf + ' itibarıyla';
+  const win = mo.diff >= 0, v = document.getElementById('verdict');
+  v.className = 'panel verdict' + (win ? ' win' : '');
+  const needTxt = !isFinite(R.need) ? '' : R.need > 0 ? `Bugünkü değeri yakalamak için peşine göre ${sPct(R.need)} aylık fiyat farkı gerekir` : 'Bu varsayımlarda fiyat farkı gerekmiyor';
+  const beTxt = mo.be <= 0 ? 'ek satış gerekmiyor' : `ya da ${sPct(mo.be)} ek satış`;
+  const mNow = (1 + st.prem / 100) * p.mNpv / p.uNpv;
+  v.innerHTML = `<div><h2>Aylık ödeme ${win ? 'bu varsayımlarla kazandırır' : 'bu varsayımlarla kaybettirir'}: ${sM(mo.diff)}</h2>
+    <p>${needTxt}, ${beTxt}. Aylık satılan 1 ₺, bugünün parasıyla peşinin ${nf(mNow, 2)} ₺’si kadar ediyor.</p></div>
+    <span class="pill">${win ? 'Kazandırır' : 'Kaybettirir'}</span>
+    <div class="tiles">
+      <div class="tile"><div class="l">Aylıkta ödenen taksit payı, 12 ay</div><div class="v">${pct(p.mNom)}</div><div class="s">Peşinde ${pct(p.keep)}</div></div>
+      <div class="tile"><div class="l">Takip edilecek açık borç</div><div class="v">${M(mo.debt)}</div><div class="s">Aylık sözleşme bedelinin ${pct(p.debt)} kadarı; sonradan gelmesi beklenen hariç</div></div>
+      <div class="tile"><div class="l">İptalle kaybolan</div><div class="v">${M(mo.canc)}</div><div class="s">Dönem içinde bırakanlar; aylık bedelin ${pct(p.canc)} kadarı</div></div>
+      <div class="tile"><div class="l">Hiç ödemeden giden firma</div><div class="v">${nf(st.N * (1 + st.L3 / 100) * st.s / 100 * p.never, 1)} adet</div><div class="s">Geçmişte ${G[st.src].never} / ${G[st.src].n_agr} sözleşme</div></div>
+    </div>`;
+  document.getElementById('optSub').textContent = 'Turuncu kutuya her seçeneğin getireceğini düşündüğünüz ek satışı yazın. Ek satış verisi olmadığı için hepsi %0 başlar.';
+  const row = o => `<tr class="${o === base ? 'base' : ''}"><td><b>${o.name}</b><small>${o.sub}</small></td>
+    <td>${o.liftKey ? `<input class="lift" type="number" step="5" aria-label="${o.name} ek satış yüzdesi" data-k="${o.liftKey}" value="${st[o.liftKey]}">` : '–'}</td><td>${nf(o.cnt, 1)}</td><td>${M(o.ciro)}</td><td>${M(o.nom)}</td><td>${M(o.val)}</td>
+    <td class="${o === base ? '' : o.diff >= 0 ? 'pos' : 'neg'}">${o === base ? '–' : sM(o.diff)}</td><td>${o === base ? '–' : o.be <= 0 ? 'gerekmez' : sPct(o.be, 1)}</td><td>${M(o.cash0)}</td><td>${o.debt ? M(o.debt) : '–'}</td></tr>`;
+  const tb = document.getElementById('opts');
+  tb.innerHTML = `<thead><tr><th>Seçenek</th><th>Ek satış %</th><th>Satış adedi</th><th>Satış cirosu</th><th>Tahsilat, 12 ay</th><th>NPV${st.horizon ? ', yenileme dahil' : ''}</th><th>Bugüne göre</th><th>Başa baş ek satış</th><th>İmzada giren nakit</th><th>Açık borç</th></tr></thead><tbody>${R.all.map(row).join('')}</tbody>`;
+  tb.querySelectorAll('.lift').forEach(el => el.addEventListener('change', () => { st[el.dataset.k] = Number(el.value) || 0; render(); }));
+  document.getElementById('optNote').textContent = seg === 'venue'
+    ? 'Hediye kategoride kontenjan kısıtı ve +1 ayda kapanan yayın süresi tabloya girmez; yalnız para etkisi gösterilir.'
+    : 'Söz-nişan hediyesi venue ürünü; Plus satırındaki hediye, Plus’a verilecek bir ek kategoridir. Plus’ta peşine %14, aylığa %20 KDV uygulanır; bu fark tabloda yok.';
+  const srcG = G[st.src];
+  document.getElementById('curveSub').textContent = st.src === 'prostart'
+    ? `Pro Start kendi verisi ${curve.own[0]}–${curve.own[curve.own.length - 1]}. aylarda; diğer aylar tüm venue eğrisinin ${nf(curve.scale, 2)} katı (soluk çubuklar tahmin).`
+    : `${srcG.n_agr} aylık yeni satış, ${srcG.first}–${srcG.last}. Soluk çubuk: yeterli veri yok, önceki taksit kullanıldı.`;
+  drawCash(R); drawCurve(R);
+  const prems = [0, 10, 20, 30, 45, 60], lifts = [0, 10, 20, 30, 50, 75, 100];
+  document.getElementById('sens').innerHTML = `<thead><tr><th>Aylık fark ↓ Ek satış →</th>${lifts.map(l => `<th>+%${l}</th>`).join('')}</tr></thead><tbody>` +
+    prems.map(pm => `<tr><td>+%${pm}</td>${lifts.map(l => { const d = R.grid(pm, l); return `<td class="${d >= 0 ? 'p' : 'n'}${pm === st.prem && l === st.L3 ? ' cur' : ''}">${(d >= 0 ? '+' : '−') + nf(Math.abs(d) / 1e6, 1)}</td>`; }).join('')}</tr>`).join('') + '</tbody>';
+  // data table: only this segment
+  const keys = seg === 'venue' ? ['prostart', 'venue'] : ['plus'], names = {prostart:'Pro Start', venue:'Tüm venue yeni satış', plus:'Plus'};
+  const r = (l, f) => `<tr><td>${l}</td>${keys.map(k => `<td>${f(G[k])}</td>`).join('')}</tr>`;
+  document.getElementById('data').innerHTML = `<thead><tr><th>Aylık yeni satışlar</th>${keys.map(k => `<th>${names[k]}</th>`).join('')}</tr></thead><tbody>` +
+    r('Sözleşme / müşteri', g => g.n_agr + ' / ' + g.n_cust) + r('İmza dönemi', g => g.first + ' – ' + g.last) +
+    r('Vadesi gelen', g => M(g.due)) + r('Tahsil edilen', g => pct(g.paid / g.due, 1)) + r('İptal (decay)', g => pct(g.canc / g.due, 1)) +
+    r('Şu an açık borç', g => pct(g.open / g.due, 1) + ' · ' + M(g.open, 2)) + ['0-30', '31-60', '61-90', '91-180', '180+'].map(a => r('&nbsp;&nbsp;' + a + ' gün', g => M(g.aging[a], 2))).join('') +
+    r('Açıktan sonradan beklenen (üst sınır)', g => pct(g.rec_share)) + r('Hiç ödemeyen sözleşme', g => g.never) + r('Ortalama gecikme', g => nf(g.delay, 1) + ' gün') + '</tbody>';
+  const pz = D.share.plus, pn = D.plus_new.months.filter(m => m.adate >= '2026-09' && m.adate <= D.lastFullMonth);
+  document.getElementById('dataNote').textContent = seg === 'venue'
+    ? `Aylık sayısı yalnız aylık planı olan yeni satışlar; aynı dönemde ${D.funnel['Yıllık']} venue yeni satış yıllık, ${D.funnel['renewal_monthly']} aylık sözleşme ise yenileme veya bir yıl içinde geri dönüş olduğu için dışarıda. Pro Start genç: ${Math.max(...G.prostart.curve.filter(c => c.n >= 20).map(c => c.k))}. aydan sonrasına 20 sözleşme ulaşmadı. Karşılaştırma: Welcome yıllıkta vadesi gelenin %${nf(100 * D.welcome.unpaid / D.welcome.due, 1)}’i açık; çek durumları güncellenmediği ve son satışlar henüz işlemde olduğu için bu oran gerçeğin üstünde olabilir.`
+    : `Ek satış için tek işaret: Plus’ta aylık varken (Oca–Ağu 2026) ayda ortalama ${nf((pz.m + pz.y) / 8, 1)} yeni satış, yalnız yıllıkken (Eyl 2026’dan beri) ayda ${nf(pn.reduce((a, m) => a + m.n, 0) / (pn.length || 1), 1)}. Aynı anda fiyat da değişti, tüm düşüşü aylığa bağlamayın.`;
+  document.getElementById('method').innerHTML = [
+    'İskonto oranı her hesapta kullanılır: 6. ayda gelen 1 ₺, %31,51 ile bugünün 0,87 ₺’sidir. Aylık planın değeri = her taksitin ödenen payı × (1 + iskonto)^−(ay/12 + gecikme/365). Peşin simülatöründeki tek faktörlü hesaptan farklı olarak oranlar taksit taksit alınır, çünkü iptal aylar geçtikçe artıyor.',
+    'Peşin değeri = KK 12 (imzada tek seferde, varsa banka kesintisi düşülür) + çek (vadesine göre iskontolu), × (1 − tahsil edilemeyen).',
+    'Yeni satış: müşterinin imzadan önceki 365 günde ücretli sözleşmesi yok (ücretsiz listeleme ve hiç ödenmemiş sözleşme engel sayılmaz). Başka ödeyen sözleşmeye taşınan iptaller kayıp sayılmaz (±75 gün). Aylar planın gerçek ayıdır; 30 ₺ altı satırlar (ilk ayı 1 ₺ olan planlar) o ayda sayılmaz, bu yüzden 1. ayın sözleşme sayısı düşüktür.',
+    'Açık borçtan sonradan tahsil: bugün açık tutarlar, yaşına göre geçmişte o yaştan sonra ödenenlerin payıyla çarpılır. İptale dönen açıkları zamanlayamadığımız için üst sınırdır, gerçek oran daha düşük olabilir.',
+    '+1 ay: nakit değişmez, ama yenileme bir ay kayar ve ikinci yılın 12 ayından biri kaybolur. Yenilemeyi saymazsanız bedava görünür.',
+    'Yenileme: aylıkta yalnız 12. taksiti ödeyen pay yenilenir. Yenileme oranı ve artışı varsayımdır, Welcome henüz ilk yenilemesine gelmedi.',
+    'Aylık kart çekimlerinin banka komisyonu ve tahsilat ekibinin maliyeti hesapta yok, ikisi de aylığın lehine çalışır.',
+    'Pro Start aylıkta ilk ay 1 ₺ idi, 2025 venue yeni satışları Winner idi; Welcome aylık hiç satılmadığı için davranış farklı olabilir. Venue ve non-venue hiçbir sayıda birleştirilmez.'
+  ].map(t => `<li>${t}</li>`).join('');
+}
+
+function setSeg(s) { seg = s; try { history.replaceState(null, '', '#' + s); } catch (e) { location.hash = s; } buildInputs(); render(); }
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => setSeg(b.dataset.seg)));
+document.getElementById('reset').addEventListener('click', () => { state[seg] = {...DEF[seg]}; buildInputs(); render(); });
+window.addEventListener('hashchange', () => { const s = location.hash === '#plus' ? 'plus' : 'venue'; if (s !== seg) setSeg(s); });
+buildInputs(); render();
+</script>
+</body>
+</html>
