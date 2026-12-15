@@ -10,6 +10,7 @@ Runs in two places with the same code:
 Definitions = Qlik master measures: m_provider_count, m_total_value, m_total_x, m_price_per_provider, m_price_per_x.
 Team: non-venue = TES. Venue = city_team.csv (D-One dw_city_sales_team): Welcome / Pro Start / Power Start go to the
 city's new_sale_team, Winner products to its renewal_team. History uses today's team split.
+Sale type (Yeni / Yenileme): how the running subscription was sold, see sale_types().
 
 A reloading Qlik app returns empty data, not errors: totals are checked, and nothing is overwritten on a bad answer.
 """
@@ -103,6 +104,49 @@ MEAS = ["Count({F} distinct provider_id)", "Sum({F} provider_monthly_value)", "S
         "Sum({F} is_value_present)"]
 
 
+TYPES = ["Yeni", "Yenileme", "Belirsiz"]
+
+
+def sale_types(q, day):
+    """{(provider_id, ppp_id): 0 new / 1 renewal / 2 unknown}, from each provider's chain of subscriptions.
+
+    New: the provider's first subscription, or a return after more than 183 days (Nes's 6-month rule). A new page of an
+    existing customer is new too, unless BI says "Renewal - Added to Customer".
+    Renewal: a subscription that follows another one within 183 days.
+    Product change in the middle of a contract (BI status "... Product Shift"): keeps the type it had.
+    Unknown: already running on the first day of the data, so how it was sold is not visible.
+    """
+    runs, events = {}, {}
+    for ppp, pid, agr, a, b in q.table(["ppp_id", "provider_id", "customer_agreement_id"], ["Min(date)", "Max(date)"]):
+        x = runs.setdefault(pid, {}).setdefault(ppp, [a, b, agr])
+        x[0], x[1] = min(x[0], a), max(x[1], b)
+    for pid, month, status, detail, _ in q.table(
+            ["provider_id", "monthly_date", "monthly_b2b_status", "monthly_b2b_new_detail"], ["Count(monthly_date)"]):
+        events.setdefault(pid, {})[month[:7]] = (status, detail)
+    if len(runs) < 5000 or len(events) < 5000:
+        raise RuntimeError("subscription history is incomplete (app is reloading?)")
+    first = min(x[0] for r in runs.values() for x in r.values())
+    out = {}
+    for pid, r in runs.items():
+        ev, prev, typ = events.get(pid, {}), None, None
+        for ppp, (a, b, agr) in sorted(r.items(), key=lambda t: t[1][0]):
+            if prev is None or a - prev[1] > 183:
+                start = day(a)
+                after = (start.replace(day=28) + dt.timedelta(5)).isoformat()[:7]   # BI flags a start in the next month
+                added = any(ev.get(m, ("", ""))[1].startswith("Renewal") for m in (start.isoformat()[:7], after))
+                typ = 2 if prev is None and a <= first else 1 if added else 0
+            else:
+                status = {ev.get(day(n).isoformat()[:7], ("", ""))[0] for n in (prev[1], a)}
+                shift = any(s.endswith("Product Shift") for s in status)
+                # the running month has no BI status yet: same contract and under 10 months = a product change
+                young = agr == prev[2] and prev[1] - prev[0] < 300
+                if "Renewal" in status or not (shift or young):
+                    typ = 1
+            out[pid, ppp] = typ
+            prev = (a, b, agr)
+    return out
+
+
 def city_team(pw):
     """city_team.csv on Nes's PC; in the public repo only its encrypted copy city_team.enc."""
     plain, enc = os.path.join(HERE, "city_team.csv"), os.path.join(HERE, "city_team.enc")
@@ -136,6 +180,7 @@ def pull(key, pw):
     dates = sorted(dates)
     ct = {r["city_name"]: (r["new_sale_team"], r["renewal_team"]) for r in csv.DictReader(city_team(pw).splitlines())}
 
+    types = sale_types(q, day)
     teams, cats, cities, products, rows, unmapped = ["SAS", "MoS", "TES"], [], [], [], [], set()
 
     def idx(lst, v):
@@ -147,13 +192,15 @@ def pull(key, pw):
         F = "{<date={'%s'}>}" % d.isoformat()   # the field matches its text form only, not the day number
         meas = [x.replace("{F}", F) for x in MEAS]
         total = (q.table([], meas) or [[0, 0, 0, 0]])[0]
-        got = q.table(["provider_category_group", "provider_category_name", "city_name", "product_name"], meas)
+        got = q.table(["provider_id", "ppp_id", "provider_category_group", "provider_category_name", "city_name",
+                       "product_name"], meas)
         if total[0] < 500:
             raise RuntimeError(f"{d}: only {total[0]} firms, looks like a reload")
         for k in range(4):
-            if abs(sum(r[4 + k] for r in got) - total[k]) > max(1, total[k] * 1e-6):
+            if abs(sum(r[6 + k] for r in got) - total[k]) > max(1, total[k] * 1e-6):
                 raise RuntimeError(f"{d}: rows do not add up to the total ({MEAS[k]})")
-        for grp, cat, city, prod, n, val, x, pv in got:
+        agg = {}
+        for pid, ppp, grp, cat, city, prod, n, val, x, pv in got:
             if grp != "Venue":
                 team = "TES"
             elif city in ct:
@@ -161,14 +208,18 @@ def pull(key, pw):
             else:
                 unmapped.add(city)
                 team = "SAS"
-            rows.append([di, teams.index(team), idx(cats, [grp, cat]), idx(cities, city), idx(products, prod),
-                         int(n), round(val), int(x), int(pv)])
+            t = agg.setdefault((di, teams.index(team), idx(cats, [grp, cat]), idx(cities, city), idx(products, prod),
+                                types.get((pid, ppp), 2)), [0, 0, 0, 0])
+            for k, w in enumerate((n, val, x, pv)):
+                t[k] += w
+        # the sale type stays last, so a page built before it still reads the other columns
+        rows += [[*g[:5], int(t[0]), round(t[1]), int(t[2]), int(t[3]), g[5]] for g, t in agg.items()]
     if unmapped:
         print("cities without a team (counted as SAS):", sorted(unmapped))
     q.ws.close()
     return {"v": 1, "date": end.isoformat(), "pulled": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
             "dates": [d.isoformat() for d in dates], "teams": teams, "cats": cats, "cities": cities,
-            "products": products, "rows": rows}
+            "products": products, "types": TYPES, "rows": rows}
 
 
 def write(path, blob):
