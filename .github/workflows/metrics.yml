@@ -1,0 +1,37 @@
+# Daily Qlik metrics for Nes Panel. Needs two repository secrets: QLIK_API_KEY and PANEL_PASSWORD.
+name: Nes Panel metrikleri
+on:
+  schedule:            # UTC. Qlik reloads about 07:32 Turkey time; the later runs stop at once if the data is current
+    - cron: "17 5 * * *"
+    - cron: "47 6 * * *"
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: metrics
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      QLIK_API_KEY: ${{ secrets.QLIK_API_KEY }}
+      PANEL_PASSWORD: ${{ secrets.PANEL_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pull from Qlik and encrypt
+        if: env.QLIK_API_KEY != '' && env.PANEL_PASSWORD != ''
+        run: |
+          pip install --quiet websocket-client==1.9.0 cryptography
+          python metrics/pull_metrics.py
+      - name: Save
+        run: |
+          git add metrics/metrics.enc
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Metrikler: daily data"
+          git pull --rebase
+          git push
