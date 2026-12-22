@@ -5,6 +5,7 @@ on:
     - cron: "17 5 * * *"
     - cron: "47 6 * * *"
     - cron: "17 9 * * *"
+    - cron: "50 10 * * *"   # 13:50 Turkey (Nes 22.12.2026)
   workflow_dispatch:
 permissions:
   contents: write
