@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Nes Panel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231e1d26'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Arial' font-weight='800' font-size='17' fill='%23fff'%3En%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=DM+Sans:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
@@ -43,7 +44,7 @@ label.r{display:flex;gap:9px;align-items:center;font-size:14px;cursor:pointer}la
   var b64=function(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})};
   /* two panels, each a file of its own, encrypted with its own password. "t" is a tiny text encrypted the same way: it tells which
      panel a password opens, so only that file is downloaded (Nes 25.12.2026: slow). The likely one starts loading at once. */
-  var P={"nes": {"url": "panel/nes.enc?v=5782bc0a53c5", "t": "0hT0KQPCIoJSafSuF2aeYmeQ0CoDHqRJEM7YraZQMULeybd1ttjOrp4nKKgKNoozK1P4"}, "ekip": {"url": "panel/ekip.enc?v=54b6459f1077", "t": "AdlMGJfrhkdOVKgOoAtBWAbpPbRrMztqGkXcUjarScaZuGI8TReHc1vQHnIEqMZaC970Xg=="}}, got={};
+  var P={"nes": {"url": "panel/nes.enc?v=0c6610cda7cd", "t": "YkusHPnpy9274Q0X6jMZ6qFmPWYuYZDit7hEHKcQfW4aMBdULWA25MYIhtmhtP8+EQtk"}, "ekip": {"url": "panel/ekip.enc?v=979a6fcf2255", "t": "gAmmQ168Q2JVeaboh0rJFRWozPMRM61NIiHOYie0Ml+aWKofZQJIqDeuRvuev7i8dAOTtw=="}}, got={};
   function load(n){ return got[n]||(got[n]=fetch(P[n].url).then(function(r){ if(!r.ok) throw Error(r.status); return r.arrayBuffer() }).catch(function(e){ delete got[n]; throw e })); }
   async function which(key){ for(var n in P){ try{ await open(key,b64(P[n].t)); return n }catch(e){} } return null }
   function last(n){ try{ if(n) localStorage.setItem("np_last",n); else return P[localStorage.getItem("np_last")]?localStorage.getItem("np_last"):"ekip" }catch(e){ return "ekip" } }
