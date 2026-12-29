@@ -44,7 +44,7 @@ label.r{display:flex;gap:9px;align-items:center;font-size:14px;cursor:pointer}la
   var b64=function(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})};
   /* two panels, each a file of its own, encrypted with its own password. "t" is a tiny text encrypted the same way: it tells which
      panel a password opens, so only that file is downloaded (Nes 25.12.2026: slow). The likely one starts loading at once. */
-  var P={"nes": {"url": "panel/nes.enc?v=1e755978d816", "t": "mVr2HgNBV+K+ngS+ShuJotPhiF2uyMSFhtrOW7vdcEroIedl/7SPb/wOGaM79NLtQJvf"}, "ekip": {"url": "panel/ekip.enc?v=7c64ff107e7a", "t": "KJsWbWpiI/zI+BXCmPKgMc1HUGgx+amm2Nw9ygfbN2RTOqJqq1k8kxWHhM6y3j7RMXnTXw=="}}, got={};
+  var P={"nes": {"url": "panel/nes.enc?v=558359a0bf12", "t": "scD+6+AJa6PNjCi6Vp2V/BSMMXLZ56gWXwg0PRPv5o1AO2jtFPuAA2cVbiOYEu8tAWeB"}, "ekip": {"url": "panel/ekip.enc?v=ca1ee967a033", "t": "vR+WF8K5YZgOiBT9r4qQH6D2ZETMDFcYGwH5rNxV34tswR7BQiQwcaNstX8OxcjeXjrYqQ=="}}, got={};
   function load(n){ return got[n]||(got[n]=fetch(P[n].url).then(function(r){ if(!r.ok) throw Error(r.status); return r.arrayBuffer() }).catch(function(e){ delete got[n]; throw e })); }
   async function which(key){ for(var n in P){ try{ await open(key,b64(P[n].t)); return n }catch(e){} } return null }
   function last(n){ try{ if(n) localStorage.setItem("np_last",n); else return P[localStorage.getItem("np_last")]?localStorage.getItem("np_last"):"ekip" }catch(e){ return "ekip" } }
